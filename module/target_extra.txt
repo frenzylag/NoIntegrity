@@ -1,0 +1,13 @@
+com.android.vending
+com.google.android.gms
+io.github.vvb2060.keyattestation
+io.github.qwq233.keyattestation
+io.github.vvb2060.mahoshojo
+icu.nullptr.nativetest
+com.android.nativetest
+com.reveny.nativecheck
+com.zhenxi.hunter
+luna.safe.luna
+io.liankong.riskdetector
+com.studio.duckdetector
+com.eltavine.duckdetector
