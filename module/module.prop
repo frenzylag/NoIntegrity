@@ -1,6 +1,7 @@
 id=playintegrityfix
 name=NoIntegrity
-version=2.2.0
-versionCode=220
+version=2.2.1
+versionCode=221
 author=frenzylag
 description=Helps pass Play Integrity, checks keybox, manages targets via WebUI
+updateJson=https://raw.githubusercontent.com/frenzylag/NoIntegrity/master/update.json

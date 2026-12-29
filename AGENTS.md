@@ -15,10 +15,12 @@ The module id is intentionally `playintegrityfix`: upstream PIF hardcodes this p
 ```
 module/                  module files shipped in the zip (scripts, webui/, webroot/, META-INF/, module.prop)
 module-variants/inject/  upstream pins and checksums (build.conf)
-scripts/                 patch_zygisk.py (fixes embedded upstream strings), mkzip.py (deterministic zip)
+scripts/                 patch_zygisk.py (fixes embedded upstream strings), mkzip.py (deterministic zip), check_update.py (validates update metadata)
 vendor/                  upstream provenance/license notes; upstream binaries are NOT stored in git
 build.sh                 downloads pinned upstreams, verifies sha256, overlays them on module/, builds zip
-.github/workflows/       release workflow: builds on tags v* and workflow_dispatch
+update.json              root-manager update metadata referenced by module.prop updateJson
+CHANGELOG.md             changelog shown by root managers
+.github/workflows/       build workflow (test builds/prerelease on master/PRs) and release workflow (tags v*)
 README.md                build and architecture overview
 ```
 
@@ -72,9 +74,13 @@ All comments, docs, logs, and non-localized strings should be in English.
 
 - Run `bash -n build.sh` and `sh -n` on modified shell scripts.
 - Run `python3 -m py_compile scripts/*.py` (remove `__pycache__` afterwards).
+- Run `python3 scripts/check_update.py` when touching version/update metadata.
 - Run `./build.sh` for build-affecting changes; verify required files in `build/stage` and the output zip path.
 - Check `git status` to ensure no `build/`, archives, or `__pycache__` are staged.
 
-## Release
+## Update metadata and release flow
 
-Pushing a tag matching `v*` triggers `.github/workflows/release.yml`, which builds the zip and creates a GitHub release with it. `workflow_dispatch` builds and uploads the artifact without a release.
+- `module/module.prop` has `updateJson=https://raw.githubusercontent.com/frenzylag/NoIntegrity/master/update.json`. The URL must stay within the 76-character PIF `.so` anchor patched by `scripts/patch_zygisk.py`.
+- Keep `module/module.prop` (`version` / `versionCode`), `update.json` (`version` / `versionCode` / `zipUrl`), and `CHANGELOG.md` in sync. `scripts/check_update.py` validates them in CI.
+- `.github/workflows/build.yml` runs on pushes to `master`, PRs, and `workflow_dispatch`: builds a test artifact and updates the prerelease `test` with flashable `NoIntegrity-test.zip`. It does not create a real release.
+- Only a pushed tag matching `v*` triggers `.github/workflows/release.yml`, which builds and publishes the release asset at `update.json`'s `zipUrl`.

@@ -3,7 +3,6 @@ name: release
 on:
   push:
     tags: ["v*"]
-  workflow_dispatch:
 
 permissions:
   contents: write
@@ -13,6 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check update metadata
+        run: python3 scripts/check_update.py
       - name: Build
         run: ./build.sh
       - name: Upload artifact
@@ -21,7 +22,6 @@ jobs:
           name: NoIntegrity
           path: build/out/*.zip
       - name: Release
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: build/out/*.zip

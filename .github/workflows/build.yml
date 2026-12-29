@@ -1,0 +1,40 @@
+name: build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check update metadata
+        run: python3 scripts/check_update.py
+      - name: Build
+        run: ./build.sh
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NoIntegrity-test
+          path: build/out/*.zip
+      - name: Publish test prerelease
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/master') || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cp build/out/NoIntegrity-*.zip build/out/NoIntegrity-test.zip
+          VERSION="$(sed -n 's/^version=//p' module/module.prop | head -n1)"
+          NOTES="Automated test build for v${VERSION} (${GITHUB_SHA:0:7}). Flash NoIntegrity-test.zip; tag-based releases are separate."
+          if gh release view test >/dev/null 2>&1; then
+            gh release edit test --title "Test build" --notes "$NOTES" --prerelease
+          else
+            gh release create test --target "$GITHUB_SHA" --prerelease --title "Test build" --notes "$NOTES"
+          fi
+          gh release upload test build/out/NoIntegrity-test.zip --clobber

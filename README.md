@@ -8,10 +8,12 @@ PlayIntegrityFix inject-s (KOWX712) + our own WebUI with keybox verification and
 ```
 module/                  module's own files (scripts, webui/, webroot/, META-INF/, module.prop)
 module-variants/inject/  upstream pins and sha256 (build.conf)
-scripts/                 patch_zygisk.py, mkzip.py
+scripts/                 patch_zygisk.py, mkzip.py, check_update.py
 vendor/                  upstream provenance (no binaries in git)
 build.sh                 builds zip from our files + pinned upstreams
-.github/workflows/       release on v* tags
+update.json              root-manager update metadata (updateJson)
+CHANGELOG.md             changelog shown by root managers
+.github/workflows/       test builds on master/PRs, releases on v* tags
 ```
 
 ## Build
@@ -29,9 +31,21 @@ Requires `bash`, `curl`, `sha256sum`, `python3`:
   `build.conf`, verifies sha256, lays their files over `module/` and packs the zip.
 - `zygisk/*.so` from inject-s overwrite `module.prop` with embedded strings on load,
   so `scripts/patch_zygisk.py` replaces them with values from `module/module.prop`
-  (name, version, versionCode, author, description, empty updateJson). String length is unchanged.
+  (name, version, versionCode, author, description, updateJson). String length is unchanged;
+  the `updateJson` URL must fit the 76-character upstream anchor.
 - The module id is `playintegrityfix`: paths to it are hardcoded in the `.so` and `classes.dex` of PIF.
 - The release version is taken from `module/module.prop` (`version` / `versionCode`).
+
+## Updates and releases
+
+`module/module.prop` points `updateJson` to `update.json` on `master`; root managers
+(Magisk / KernelSU / APatch) compare its `versionCode` with the installed module and offer
+the `zipUrl` when it is newer. Keep `module/module.prop`, `update.json`, and `CHANGELOG.md`
+in sync; `scripts/check_update.py` validates them in CI.
+
+- Pushing to `master` or opening a PR builds a test artifact (`build/out/NoIntegrity-<version>.zip`)
+  and updates the prerelease `test` with a directly flashable `NoIntegrity-test.zip`.
+- Pushing a `v*` tag builds and publishes the release zip matching `update.json`'s `zipUrl`.
 
 ## Updating upstreams
 
