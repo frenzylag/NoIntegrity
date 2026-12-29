@@ -29,12 +29,24 @@ for CONFLICT in safetynet-fix MagiskHidePropsConf; do
 done
 [ -d /data/adb/modules/playcurl ] && ui_print "! playcurl may overwrite the fingerprint"
 
-# Remove conflicting modules by id on next reboot
-for MODID in tricky_store teesim playintegrityfork; do
-  for MDIR in /data/adb/modules /data/adb/modules_update; do
-    if [ -f "$MDIR/$MODID/module.prop" ]; then
-      touch "$MDIR/$MODID/remove"
-      ui_print "! Conflicting module '$MODID' detected; it will be removed on next reboot"
+# Remove bogus duplicate-id directory created by earlier NoIntegrity builds
+# (older customize.sh reused the installer's MODID variable).
+for NI_MOD_DIR in /data/adb/modules /data/adb/modules_update; do
+  if [ -f "$NI_MOD_DIR/playintegrityfork/module.prop" ] && \
+     grep -qx 'id=playintegrityfix' "$NI_MOD_DIR/playintegrityfork/module.prop" 2>/dev/null; then
+    rm -rf "$NI_MOD_DIR/playintegrityfork"
+    ui_print "! Removed stale duplicate module directory: $NI_MOD_DIR/playintegrityfork"
+  fi
+done
+
+# Remove conflicting modules by id on next reboot.
+# IMPORTANT: do not reuse installer variables such as MODID/MODPATH/MODNAME here:
+# customize.sh is sourced by Magisk/KernelSU/APatch installers and leaks globals.
+for NI_CONFLICT_ID in tricky_store teesim playintegrityfork; do
+  for NI_MOD_DIR in /data/adb/modules /data/adb/modules_update; do
+    if [ -f "$NI_MOD_DIR/$NI_CONFLICT_ID/module.prop" ]; then
+      touch "$NI_MOD_DIR/$NI_CONFLICT_ID/remove"
+      ui_print "! Conflicting module '$NI_CONFLICT_ID' detected; it will be removed on next reboot"
     fi
   done
 done
@@ -49,19 +61,19 @@ done
 [ -d "$OLD/system" ] && cp -afL "$OLD/system" "$MODPATH"
 
 case "$ARCH" in
-  arm64) ABI=arm64-v8a ;;
-  arm)   ABI=armeabi-v7a ;;
-  x64)   ABI=x86_64 ;;
-  x86)   ABI=x86 ;;
+  arm64) NI_ABI=arm64-v8a ;;
+  arm)   NI_ABI=armeabi-v7a ;;
+  x64)   NI_ABI=x86_64 ;;
+  x86)   NI_ABI=x86 ;;
   *)     abort "! Unsupported architecture: $ARCH" ;;
 esac
-ui_print "- ABI: $ABI"
+ui_print "- ABI: $NI_ABI"
 
 for f in libTEESimulator.so libinject.so libsupervisor.so; do
-  [ -f "$MODPATH/lib/$ABI/$f" ] || abort "! Missing $f for $ABI"
-  cp -af "$MODPATH/lib/$ABI/$f" "$MODPATH/$f"
+  [ -f "$MODPATH/lib/$NI_ABI/$f" ] || abort "! Missing $f for $NI_ABI"
+  cp -af "$MODPATH/lib/$NI_ABI/$f" "$MODPATH/$f"
 done
-[ -f "$MODPATH/lib/$ABI/libcertgen.so" ] && cp -af "$MODPATH/lib/$ABI/libcertgen.so" "$MODPATH/libcertgen.so"
+[ -f "$MODPATH/lib/$NI_ABI/libcertgen.so" ] && cp -af "$MODPATH/lib/$NI_ABI/libcertgen.so" "$MODPATH/libcertgen.so"
 rm -rf "$MODPATH/lib"
 mv "$MODPATH/libinject.so" "$MODPATH/inject"
 mv "$MODPATH/libsupervisor.so" "$MODPATH/supervisor"

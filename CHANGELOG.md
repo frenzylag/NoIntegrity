@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.2
+
+- Fix installer variable leak (`MODID`) that could create a bogus `playintegrityfork` directory with the same module id and crash some root managers.
+- Remove stale duplicate `playintegrityfork` directory when reinstalling.
+- Keep all custom install-time variables prefixed so Magisk/KernelSU/APatch installers are not affected.
+
 ## 2.2.1
 
 - Added root-manager update support (`updateJson` in `module.prop` and `update.json`).
