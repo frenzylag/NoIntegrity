@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>NoIntegrity</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>NoIntegrity</h1>
+  <div id="statusline">Loading…</div>
+  <button id="lang-toggle" class="mini" type="button">RU</button>
+</header>
+
+<nav id="tabs">
+  <button data-tab="status" class="active" data-i18n="tabStatus">Status</button>
+  <button data-tab="keybox" data-i18n="tabKeybox">Keybox</button>
+  <button data-tab="apps" data-i18n="tabApps">Apps</button>
+  <button data-tab="settings" data-i18n="tabSettings">Settings</button>
+  <button data-tab="logs" data-i18n="tabLogs">Logs</button>
+</nav>
+
+<main>
+  <section id="tab-status" class="tab active">
+    <div class="card" id="status-card">—</div>
+    <button id="btn-update-fp" data-i18n="updateFp">Update fingerprint</button>
+    <button id="btn-kill-ps" data-i18n="killPs">Force stop Play Store</button>
+  </section>
+
+  <section id="tab-keybox" class="tab">
+    <div class="card">
+      <b data-i18n="source">Source:</b> <span id="kb-source">—</span><br>
+      <b data-i18n="size">Size:</b> <span id="kb-size">—</span> <span data-i18n="bytes">bytes</span>,
+      <span data-i18n="updated">updated</span> <span id="kb-mtime">—</span><br>
+      <b data-i18n="expires">Expires:</b> <span id="kb-expires">Unknown</span><br>
+      <span id="kb-check"></span><br>
+      <button id="btn-kb-check" class="mini" data-i18n="checkNow">Check now</button>
+    </div>
+    <h3 data-i18n="takrTitle">Tricky Addon Keybox Repository (TAKR)</h3>
+    <p data-i18n="takrHelp">Choose a keybox below to download and install it as <code>/data/adb/tricky_store/keybox.xml</code>.</p>
+    <div class="import-row">
+      <label class="file-picker-button">
+        <span data-i18n="chooseFile">Choose file</span>
+        <input id="keybox-file" type="file" accept="text/xml">
+      </label>
+      <span id="keybox-file-name" data-i18n="noFile">No file selected</span>
+    </div>
+    <iframe id="takr-frame" src="https://keybox.kowx712.cc/en" allow="clipboard-read *; clipboard-write *" style="width:100%;height:420px;border:1px solid var(--border);border-radius:8px;"></iframe>
+
+    <h3 data-i18n="customSource">Custom source</h3>
+    <div class="hint"><span data-i18n="sourceLabel">Source:</span> <span id="kb-source-line">—</span></div>
+    <input id="custom-url" type="url" data-i18n-placeholder="urlPlaceholder" placeholder="https://.../keybox.xml" style="width:100%">
+    <button id="btn-custom-url" data-i18n="downloadInstall">Download and install</button>
+
+    <h3 data-i18n="reset">Reset</h3>
+    <button id="btn-aosp" data-i18n="restoreAosp">Restore AOSP software keybox</button>
+  </section>
+
+  <section id="tab-apps" class="tab">
+    <div class="apps-toolbar">
+      <input id="apps-search" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="Search: app name or package">
+      <div id="apps-filters">
+        <button class="chip active" data-filter="user" data-i18n="myApps">My apps</button>
+        <button class="chip" data-filter="all" data-i18n="allApps">All</button>
+        <button class="chip" data-filter="selected" data-i18n="selectedApps">Selected</button>
+      </div>
+    </div>
+    <div class="apps-bar">
+      <span id="apps-count">—</span>
+      <button id="btn-apps-refresh" class="mini" data-i18n="refreshList">Refresh list</button>
+    </div>
+    <p class="hint" data-i18n="appsHint">Tap to enable or disable. Long-press a row to change mode: auto, <code>?</code> (leaf), or <code>!</code> (generate).</p>
+    <div id="apps-list" class="apps-list"><div class="apps-empty" data-i18n="loadingApps">Loading apps…</div></div>
+    <details>
+      <summary data-i18n="targetText">Edit target.txt as text</summary>
+      <textarea id="targets-text" rows="8" style="width:100%;font-family:monospace"></textarea>
+      <button id="btn-targets-save" data-i18n="save">Save</button>
+    </details>
+  </section>
+
+  <section id="tab-settings" class="tab">
+    <div class="card">
+      <div class="setting-row"><b>Auto Integrity</b><input type="checkbox" id="auto-on" disabled></div>
+      <p class="hint" data-i18n="autoDesc"></p>
+      <div><span data-i18n="autoEvery">Fingerprint every, days:</span> <b id="auto-days-val">3</b></div>
+      <input type="range" id="auto-days" min="1" max="7" step="1" value="3" style="width:100%" disabled>
+      <div class="hint" id="auto-last"></div>
+    </div>
+    <div id="settings-list"></div>
+  </section>
+
+  <section id="tab-logs" class="tab">
+    <pre id="logs-text">—</pre>
+    <button id="btn-logs-refresh" data-i18n="refresh">Refresh</button>
+  </section>
+</main>
+
+
+<div id="mode-sheet" class="sheet hidden">
+  <div class="sheet-card">
+    <div class="sheet-title" id="sheet-title">—</div>
+    <button data-mode="auto"><b data-i18n="modeAuto">Auto</b><span data-i18n="modeAutoDesc">TEESimulator decides how to spoof the chain</span></button>
+    <button data-mode="leaf"><b>? leaf hack</b><span data-i18n="modeLeafDesc">Always replace the leaf certificate</span></button>
+    <button data-mode="gen"><b>! generate</b><span data-i18n="modeGenDesc">Always generate the entire certificate</span></button>
+    <button data-mode="off" class="danger"><b data-i18n="modeOff">Disable</b><span data-i18n="modeOffDesc">Remove package from target.txt</span></button>
+    <button class="cancel" data-i18n="cancel">Cancel</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
